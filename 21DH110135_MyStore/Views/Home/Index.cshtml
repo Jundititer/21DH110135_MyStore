@@ -1,0 +1,72 @@
+﻿@model _21DH110135_MyStore.Models.HomeViewModel
+
+@{
+    ViewBag.Title = "Home";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@* Banner Section *@
+@Html.Partial("PVBanner")
+
+@* Search Section *@
+<div class="panel panel-default" style="margin-bottom: 30px;">
+    <div class="panel-heading">
+        <h3 class="panel-title">
+            <i class="glyphicon glyphicon-search"></i> Search Products
+        </h3>
+    </div>
+    <div class="panel-body">
+        @using (Html.BeginForm("Index", "Home", FormMethod.Get, new { @class = "form-inline" }))
+        {
+            <div class="form-group" style="width: 80%;">
+                @Html.TextBox("search", Model.SearchTerm, new { @class = "form-control", @placeholder = "Search by product name, description, or category", @style = "width: 100%;" })
+            </div>
+            <div class="form-group" style="margin-left: 10px;">
+                <input type="submit" value="Search" class="btn btn-primary" />
+                @if (!string.IsNullOrEmpty(Model.SearchTerm))
+                {
+                    @Html.ActionLink("Clear", "Index", null, new { @class = "btn btn-default" })
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@* Featured Products Section *@
+@Html.Partial("PVFeaturedProducts", Model.FeaturedProducts)
+
+@* Product List Section *@
+<div class="panel panel-info" style="margin-top: 30px;">
+    <div class="panel-heading">
+        <h3 class="panel-title">
+            <i class="glyphicon glyphicon-list"></i> Product List
+            @if (!string.IsNullOrEmpty(Model.SearchTerm))
+            {
+                <span class="badge">Search results for: "@Model.SearchTerm"</span>
+            }
+        </h3>
+    </div>
+    <div class="panel-body">
+        @if (Model.TotalCount > 0)
+        {
+            <div class="alert alert-info">
+                Showing <strong>@((Model.Page - 1) * Model.PageSize + 1)</strong> to <strong>@(Math.Min(Model.Page * Model.PageSize, Model.TotalCount))</strong> of <strong>@Model.TotalCount</strong> products
+            </div>
+        }
+        @Html.Partial("PVProductList", Model)
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        // Auto-play carousel
+        $(document).ready(function () {
+            $('#bannerCarousel').carousel({
+                interval: 5000
+            });
+            $('#featuredProductsCarousel').carousel({
+                interval: 4000
+            });
+        });
+    </script>
+}

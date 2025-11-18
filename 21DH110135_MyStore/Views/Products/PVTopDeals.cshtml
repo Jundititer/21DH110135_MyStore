@@ -1,0 +1,135 @@
+@model _21DH110135_MyStore.Models.ProductDetailViewModel
+
+@if (Model != null && Model.TopDeals != null && Model.TopDeals.Any())
+{
+    <div class="panel panel-success">
+        <div class="panel-heading">
+            <h3 class="panel-title">
+                <i class="glyphicon glyphicon-fire"></i> Top Deals (Best Sellers)
+            </h3>
+        </div>
+        <div class="panel-body">
+            <div class="row">
+                @foreach (var product in Model.TopDeals)
+                {
+                    <div class="col-md-4 col-sm-6" style="margin-bottom: 30px;">
+                        <div class="thumbnail" style="text-align: center; padding: 15px; min-height: 400px;">
+                            @{
+                                string imageUrl = "";
+                                if (!string.IsNullOrEmpty(product.ProductImage))
+                                {
+                                    imageUrl = product.ProductImage;
+                                    if (imageUrl.StartsWith("~/"))
+                                    {
+                                        imageUrl = Url.Content(imageUrl);
+                                    }
+                                }
+                                else
+                                {
+                                    imageUrl = Url.Content("~/Content/Images/Products/default.png");
+                                }
+                            }
+                            <img src="@imageUrl" alt="@product.ProductName" style="max-width: 100%; max-height: 250px; margin-bottom: 15px;" />
+                            <div class="caption">
+                                <h4 style="font-size: 16px; min-height: 50px;">@product.ProductName</h4>
+                                <p style="color: #666; font-size: 12px; min-height: 40px;">
+                                    @{
+                                        string description = product.ProductDescription;
+                                        if (!string.IsNullOrEmpty(description) && description.Length > 100)
+                                        {
+                                            description = description.Substring(0, 100) + "...";
+                                        }
+                                    }
+                                    @description
+                                </p>
+                                <p style="color: #d9534f; font-size: 20px; font-weight: bold; margin: 15px 0;">
+                                    @{
+                                        decimal price = product.ProductPrice;
+                                        string priceDisplay = "";
+                                        if (price % 1 == 0)
+                                        {
+                                            priceDisplay = ((long)price).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                        }
+                                        else
+                                        {
+                                            priceDisplay = price.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                            priceDisplay = priceDisplay.TrimEnd('0').TrimEnd(',');
+                                        }
+                                    }
+                                    @priceDisplay VND
+                                </p>
+                                <p>
+                                    @Html.ActionLink("View Details", "Details", "Products", new { id = product.ProductID, topDealsPage = Model.TopDealsPage }, new { @class = "btn btn-primary btn-sm" })
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @* Pagination for Top Deals *@
+            @if (Model.TopDealsTotalPages > 1)
+            {
+                <div class="text-center" style="margin-top: 30px;">
+                    <ul class="pagination">
+                        @* Previous button *@
+                        <li class="@(Model.TopDealsPage == 1 ? "disabled" : "")">
+                            @if (Model.TopDealsPage > 1)
+                            {
+                                <a href="@Url.Action("Details", "Products", new { id = Model.Product.ProductID, topDealsPage = Model.TopDealsPage - 1 })">« Previous</a>
+                            }
+                            else
+                            {
+                                <span>« Previous</span>
+                            }
+                        </li>
+
+                        @* Page numbers *@
+                        @{
+                            int startPage = Math.Max(1, Model.TopDealsPage - 2);
+                            int endPage = Math.Min(Model.TopDealsTotalPages, Model.TopDealsPage + 2);
+                        }
+                        
+                        @if (startPage > 1)
+                        {
+                            <li><a href="@Url.Action("Details", "Products", new { id = Model.Product.ProductID, topDealsPage = 1 })">1</a></li>
+                            if (startPage > 2)
+                            {
+                                <li class="disabled"><span>...</span></li>
+                            }
+                        }
+                        
+                        @for (int i = startPage; i <= endPage; i++)
+                        {
+                            <li class="@(i == Model.TopDealsPage ? "active" : "")">
+                                <a href="@Url.Action("Details", "Products", new { id = Model.Product.ProductID, topDealsPage = i })">@i</a>
+                            </li>
+                        }
+                        
+                        @if (endPage < Model.TopDealsTotalPages)
+                        {
+                            if (endPage < Model.TopDealsTotalPages - 1)
+                            {
+                                <li class="disabled"><span>...</span></li>
+                            }
+                            <li><a href="@Url.Action("Details", "Products", new { id = Model.Product.ProductID, topDealsPage = Model.TopDealsTotalPages })">@Model.TopDealsTotalPages</a></li>
+                        }
+
+                        @* Next button *@
+                        <li class="@(Model.TopDealsPage == Model.TopDealsTotalPages ? "disabled" : "")">
+                            @if (Model.TopDealsPage < Model.TopDealsTotalPages)
+                            {
+                                <a href="@Url.Action("Details", "Products", new { id = Model.Product.ProductID, topDealsPage = Model.TopDealsPage + 1 })">Next</a>
+                            }
+                            else
+                            {
+                                <span>Next</span>
+                            }
+                        </li>
+                    </ul>
+                </div>
+            }
+        </div>
+    </div>
+}
+

@@ -1,0 +1,88 @@
+@model IEnumerable<_21DH110135_MyStore.Models.Product>
+
+@if (Model != null && Model.Any())
+{
+    <div class="panel panel-primary">
+        <div class="panel-heading">
+            <h3 class="panel-title">
+                <i class="glyphicon glyphicon-star"></i> Featured Products (Top 10 Best Sellers)
+            </h3>
+        </div>
+        <div class="panel-body">
+            <div id="featuredProductsCarousel" class="carousel slide" data-ride="carousel" data-interval="3000">
+                <div class="carousel-inner" role="listbox">
+                    @{
+                        int itemsPerSlide = 4;
+                        int totalSlides = (int)Math.Ceiling((double)Model.Count() / itemsPerSlide);
+                    }
+                    
+                    @for (int slide = 0; slide < totalSlides; slide++)
+                    {
+                        <div class="item @(slide == 0 ? "active" : "")">
+                            <div class="row">
+                                @foreach (var product in Model.Skip(slide * itemsPerSlide).Take(itemsPerSlide))
+                                {
+                                    <div class="col-md-3 col-sm-6">
+                                        <div class="thumbnail" style="text-align: center; padding: 15px; min-height: 350px;">
+                                            @{
+                                                string imageUrl = "";
+                                                if (!string.IsNullOrEmpty(product.ProductImage))
+                                                {
+                                                    imageUrl = product.ProductImage;
+                                                    if (imageUrl.StartsWith("~/"))
+                                                    {
+                                                        imageUrl = Url.Content(imageUrl);   
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    imageUrl = Url.Content("~/Content/Images/Products/default.png");
+                                                }
+                                            } 
+                                            <img src="@imageUrl" alt="@product.ProductName" style="max-width: 100%; max-height: 200px; margin-bottom: 10px;" />
+                                            <div class="caption">
+                                                <h4 style="font-size: 14px; min-height: 40px;">@product.ProductName</h4>
+                                                <p style="color: #d9534f; font-size: 18px; font-weight: bold;">
+                                                    @{
+                                                        decimal price = product.ProductPrice;
+                                                        string priceDisplay = "";
+                                                        if (price % 1 == 0)
+                                                        {
+                                                            priceDisplay = ((long)price).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                                        }
+                                                        else
+                                                        {
+                                                            priceDisplay = price.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                                            priceDisplay = priceDisplay.TrimEnd('0').TrimEnd(',');
+                                                        }
+                                                    }
+                                                    @priceDisplay VND
+                                                </p>
+                                                <p>
+                                                    @Html.ActionLink("View Details", "Details", "Products", new { id = product.ProductID }, new { @class = "btn btn-primary btn-sm" })
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @if (totalSlides > 1)
+                {
+                    <a class="left carousel-control" href="#featuredProductsCarousel" role="button" data-slide="prev">
+                        <span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span>
+                        <span class="sr-only">Previous</span>
+                    </a>
+                    <a class="right carousel-control" href="#featuredProductsCarousel" role="button" data-slide="next">
+                        <span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span>
+                        <span class="sr-only">Next</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+}
+

@@ -1,0 +1,702 @@
+@model _21DH110135_MyStore.Models.CartViewModel
+
+@{
+    ViewBag.Title = "Shopping Cart";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>Shopping Cart</h2>
+
+@if (Model != null && Model.CartItems != null && Model.CartItems.Any())
+{
+    <div class="row">
+        @* Cart Details Section *@
+        <div class="col-md-8">
+            <div class="panel panel-primary">
+                <div class="panel-heading">
+                    <h3 class="panel-title">Cart Details</h3>
+                </div>
+                <div class="panel-body">
+                    @{
+                        // Group items by category
+                        var itemsByCategory = Model.CartItems.GroupBy(item => new { item.CategoryID, item.CategoryName })
+                            .OrderBy(g => g.Key.CategoryName)
+                            .ToList();
+                        var isFirstCategory = true;
+                    }
+                    
+                    @foreach (var categoryGroup in itemsByCategory)
+                    {
+                        <div style="margin-bottom: 30px;">
+                            <h4 style="background-color: #f5f5f5; padding: 10px; margin-bottom: 15px; border-left: 4px solid #337ab7;">
+                                <i class="glyphicon glyphicon-folder-open"></i> @categoryGroup.Key.CategoryName
+                            </h4>
+                            
+                            <table class="table table-bordered table-striped">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 40px;">
+                                            @if (isFirstCategory)
+                                            {
+                                                <input type="checkbox" id="selectAll" />
+                                                isFirstCategory = false;
+                                            }
+                                        </th>
+                                        <th>Product Image</th>
+                                        <th>Product Name</th>
+                                        <th>Unit Price</th>
+                                        <th>Quantity</th>
+                                        <th>Subtotal</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in categoryGroup)
+                                    {
+                                        <tr data-product-id="@item.ProductID">
+                                            <td>
+                                                <input type="checkbox" class="item-checkbox" data-product-id="@item.ProductID" @(item.IsSelected ? "checked" : "") />
+                                            </td>
+                                            <td>
+                                                @{
+                                                    string imageUrl = "";
+                                                    if (!string.IsNullOrEmpty(item.ProductImage))
+                                                    {
+                                                        imageUrl = item.ProductImage;
+                                                        if (imageUrl.StartsWith("~/"))
+                                                        {
+                                                            imageUrl = Url.Content(imageUrl);
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        imageUrl = Url.Content("~/Content/Images/Products/default.png");
+                                                    }
+                                                }
+                                                <img src="@imageUrl" alt="@item.ProductName" style="max-width: 80px; max-height: 80px;" />
+                                            </td>
+                                            <td>@item.ProductName</td>
+                                            <td data-price="@item.ProductPrice">
+                                                @{
+                                                    decimal price = item.ProductPrice;
+                                                    string priceDisplay = "";
+                                                    if (price % 1 == 0)
+                                                    {
+                                                        priceDisplay = ((long)price).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                                    }
+                                                    else
+                                                    {
+                                                        priceDisplay = price.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                                        priceDisplay = priceDisplay.TrimEnd('0').TrimEnd(',');
+                                                    }
+                                                }
+                                                @priceDisplay VND
+                                            </td>
+                                            <td>
+                                                <input type="number" class="quantity-input form-control" data-product-id="@item.ProductID" value="@item.Quantity" min="1" style="width: 80px; display: inline-block;" />
+                                            </td>
+                                            <td class="item-subtotal" data-subtotal="@item.SubTotal">
+                                                @{
+                                                    decimal subtotal = item.SubTotal;
+                                                    string subtotalDisplay = "";
+                                                    if (subtotal % 1 == 0)
+                                                    {
+                                                        subtotalDisplay = ((long)subtotal).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                                    }
+                                                    else
+                                                    {
+                                                        subtotalDisplay = subtotal.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                                        subtotalDisplay = subtotalDisplay.TrimEnd('0').TrimEnd(',');
+                                                    }
+                                                }
+                                                @subtotalDisplay VND
+                                            </td>
+                                            <td>
+                                                <button type="button" class="btn btn-danger btn-sm" onclick="removeItem(@item.ProductID)">
+                                                    <i class="glyphicon glyphicon-trash"></i> Remove
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* Checkout Section *@
+        <div class="col-md-4">
+            <div class="panel panel-success">
+                <div class="panel-heading">
+                    <h3 class="panel-title">Checkout Summary</h3>
+                </div>
+                <div class="panel-body">
+                    <div style="margin-bottom: 15px;">
+                        <strong>Total Items:</strong> <span id="totalItems">@Model.CartItems.Sum(c => c.Quantity)</span>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <strong>Selected Items:</strong> <span id="selectedItems">@Model.CartItems.Where(c => c.IsSelected).Sum(c => c.Quantity)</span>
+                    </div>
+                    <hr />
+                    <div style="margin-bottom: 15px;">
+                        <strong>Total Amount:</strong>
+                        <h3 id="totalAmount" style="color: #d9534f; font-weight: bold; margin-top: 10px;">
+                            @{
+                                decimal total = Model.CartItems.Where(c => c.IsSelected).Sum(c => c.SubTotal);
+                                string totalDisplay = "";
+                                if (total % 1 == 0)
+                                {
+                                    totalDisplay = ((long)total).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                }
+                                else
+                                {
+                                    totalDisplay = total.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                    totalDisplay = totalDisplay.TrimEnd('0').TrimEnd(',');
+                                }
+                            }
+                            <span id="totalAmountValue">@totalDisplay</span> VND
+                        </h3>
+                    </div>
+                    <hr />
+                    <div style="margin-top: 20px;">
+                        <button type="button" class="btn btn-success btn-lg btn-block" onclick="checkout()">
+                            <i class="glyphicon glyphicon-shopping-cart"></i> Checkout
+                        </button>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <button type="button" class="btn btn-danger btn-sm btn-block" onclick="clearCart()">
+                            <i class="glyphicon glyphicon-trash"></i> Clear Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Continue Shopping Button *@
+    <div style="margin-top: 20px;">
+        @Html.ActionLink("Continue Shopping", "Index", "Home", null, new { @class = "btn btn-default" })
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        <strong>Your cart is empty.</strong> Please add some products to your cart.
+    </div>
+    @Html.ActionLink("Continue Shopping", "Index", "Home", null, new { @class = "btn btn-default" })
+}
+
+@* Related Products Section *@
+@if (Model != null && Model.RelatedProducts != null && Model.RelatedProducts.Any())
+{
+    <div style="margin-top: 50px;">
+        <div class="panel panel-info">
+            <div class="panel-heading">
+                <h3 class="panel-title">
+                    <i class="glyphicon glyphicon-tags"></i> Related Products
+                </h3>
+            </div>
+            <div class="panel-body">
+                <div class="row">
+                    @foreach (var product in Model.RelatedProducts)
+                    {
+                        <div class="col-md-3 col-sm-6" style="margin-bottom: 30px;">
+                            <div class="thumbnail" style="text-align: center; padding: 15px; min-height: 400px;">
+                                @{
+                                    string imageUrl = "";
+                                    if (!string.IsNullOrEmpty(product.ProductImage))
+                                    {
+                                        imageUrl = product.ProductImage;
+                                        if (imageUrl.StartsWith("~/"))
+                                        {
+                                            imageUrl = Url.Content(imageUrl);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        imageUrl = Url.Content("~/Content/Images/Products/default.png");
+                                    }
+                                }
+                                <img src="@imageUrl" alt="@product.ProductName" style="max-width: 100%; max-height: 250px; margin-bottom: 15px;" />
+                                <div class="caption">
+                                    <h4 style="font-size: 16px; min-height: 50px;">@product.ProductName</h4>
+                                    <p style="color: #666; font-size: 12px; min-height: 40px;">
+                                        @{
+                                            string description = product.ProductDescription;
+                                            if (!string.IsNullOrEmpty(description) && description.Length > 100)
+                                            {
+                                                description = description.Substring(0, 100) + "...";
+                                            }
+                                        }
+                                        @description
+                                    </p>
+                                    <p style="color: #d9534f; font-size: 20px; font-weight: bold; margin: 15px 0;">
+                                        @{
+                                            decimal price = product.ProductPrice;
+                                            string priceDisplay = "";
+                                            if (price % 1 == 0)
+                                            {
+                                                priceDisplay = ((long)price).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                            }
+                                            else
+                                            {
+                                                priceDisplay = price.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                                priceDisplay = priceDisplay.TrimEnd('0').TrimEnd(',');
+                                            }
+                                        }
+                                        @priceDisplay VND
+                                    </p>
+                                    <p>
+                                        @Html.ActionLink("View Details", "Details", "Products", new { id = product.ProductID }, new { @class = "btn btn-primary btn-sm" })
+                                        <button type="button" class="btn btn-success btn-sm" onclick="addToCartFromRelated(@product.ProductID)">
+                                            <i class="glyphicon glyphicon-shopping-cart"></i> Add to Cart
+                                        </button>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    /* Toast Notification Styles */
+    .toast-notification {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        min-width: 300px;
+        max-width: 400px;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        z-index: 10000;
+        animation: slideInRight 0.3s ease-out;
+        border-left: 4px solid #5cb85c;
+    }
+
+    .toast-notification.error {
+        border-left-color: #d9534f;
+    }
+
+    .toast-notification .toast-header {
+        padding: 15px 20px;
+        background: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+        border-radius: 8px 8px 0 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .toast-notification .toast-header .toast-title {
+        font-weight: bold;
+        color: #333;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .toast-notification .toast-header .toast-title i {
+        font-size: 20px;
+        color: #5cb85c;
+    }
+
+    .toast-notification.error .toast-header .toast-title i {
+        color: #d9534f;
+    }
+
+    .toast-notification .toast-header .toast-close {
+        background: none;
+        border: none;
+        font-size: 20px;
+        color: #999;
+        cursor: pointer;
+        padding: 0;
+        width: 24px;
+        height: 24px;
+        line-height: 24px;
+        text-align: center;
+    }
+
+    .toast-notification .toast-header .toast-close:hover {
+        color: #333;
+    }
+
+    .toast-notification .toast-body {
+        padding: 15px 20px;
+        color: #333;
+    }
+
+    @@keyframes slideInRight {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @@keyframes slideOutRight {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+    }
+
+    .toast-notification.hiding {
+        animation: slideOutRight 0.3s ease-out forwards;
+    }
+
+    /* Animation for cart badge */
+    #cartCount {
+        transition: transform 0.3s ease;
+    }
+
+    #cartCount.animated {
+        animation: bounce 0.5s ease;
+    }
+
+    @@keyframes bounce {
+        0%, 100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.3);
+            color: #5cb85c;
+        }
+    }
+</style>
+
+@section scripts {
+    <script>
+        // Show toast notification
+        function showToast(message, isError) {
+            // Remove existing toasts
+            jQuery('.toast-notification').remove();
+
+            var toastClass = isError ? 'toast-notification error' : 'toast-notification';
+            var iconClass = isError ? 'glyphicon-remove-circle' : 'glyphicon-ok-circle';
+            var title = isError ? 'Error' : 'Success';
+
+            var toastHtml = '<div class="' + toastClass + '">' +
+                '<div class="toast-header">' +
+                '<div class="toast-title">' +
+                '<i class="glyphicon ' + iconClass + '"></i>' +
+                '<span>' + title + '</span>' +
+                '</div>' +
+                '<button type="button" class="toast-close" onclick="jQuery(this).closest(\'.toast-notification\').remove()">&times;</button>' +
+                '</div>' +
+                '<div class="toast-body">' + message + '</div>' +
+                '</div>';
+
+            jQuery('body').append(toastHtml);
+
+            // Auto hide after 3 seconds
+            setTimeout(function() {
+                var $toast = jQuery('.toast-notification');
+                $toast.addClass('hiding');
+                setTimeout(function() {
+                    $toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Format price with Vietnamese format (dot for thousands, comma for decimals)
+        function formatPrice(price) {
+            var num = parseFloat(price);
+            if (isNaN(num)) return "0";
+            
+            // Check if it's a whole number
+            if (num % 1 === 0) {
+                // Whole number: use dot for thousands separator
+                return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+            } else {
+                // Decimal number: format with 2 decimals, then remove trailing zeros
+                var formatted = num.toFixed(2);
+                // Replace dot with comma for decimal separator
+                formatted = formatted.replace(/\./g, ',');
+                // Replace comma (thousands) with dot
+                formatted = formatted.replace(/(\d)(,)(\d{3},)/g, '$1.$3');
+                // Remove trailing zeros after comma
+                formatted = formatted.replace(/,0+$/, '');
+                return formatted;
+            }
+        }
+
+        // Update item subtotal
+        function updateItemSubtotal(productId, quantity, price) {
+            var subtotal = price * quantity;
+            var formattedSubtotal = formatPrice(subtotal) + ' VND';
+            $('tr[data-product-id="' + productId + '"] .item-subtotal')
+                .text(formattedSubtotal)
+                .attr('data-subtotal', subtotal);
+            updateTotals();
+        }
+
+        // Update totals
+        function updateTotals() {
+            var totalItems = 0;
+            var selectedItems = 0;
+            var totalAmount = 0;
+
+            // Calculate for selected items
+            $('.item-checkbox:checked').each(function() {
+                var productId = $(this).data('product-id');
+                var row = $('tr[data-product-id="' + productId + '"]');
+                var quantity = parseInt(row.find('.quantity-input').val()) || 0;
+                // Get price from data attribute instead of parsing text
+                var price = parseFloat(row.find('td[data-price]').attr('data-price')) || 0;
+                
+                totalItems += quantity;
+                selectedItems += quantity;
+                totalAmount += price * quantity;
+            });
+
+            // Calculate total items (including unselected)
+            $('.item-checkbox:not(:checked)').each(function() {
+                var productId = $(this).data('product-id');
+                var row = $('tr[data-product-id="' + productId + '"]');
+                var quantity = parseInt(row.find('.quantity-input').val()) || 0;
+                
+                totalItems += quantity;
+            });
+
+            $('#totalItems').text(totalItems);
+            $('#selectedItems').text(selectedItems);
+            $('#totalAmountValue').text(formatPrice(totalAmount));
+        }
+
+        // Select all checkbox
+        $('#selectAll').on('change', function() {
+            $('.item-checkbox').prop('checked', $(this).prop('checked'));
+            $('.item-checkbox').each(function() {
+                updateSelection($(this).data('product-id'), $(this).prop('checked'));
+            });
+            updateTotals();
+        });
+
+        // Individual checkbox change
+        $('.item-checkbox').on('change', function() {
+            var productId = $(this).data('product-id');
+            var isSelected = $(this).prop('checked');
+            updateSelection(productId, isSelected);
+            updateTotals();
+
+            // Update select all checkbox
+            var allChecked = $('.item-checkbox:checked').length === $('.item-checkbox').length;
+            $('#selectAll').prop('checked', allChecked);
+        });
+
+        // Update selection via AJAX
+        function updateSelection(productId, isSelected) {
+            $.ajax({
+                url: '@Url.Action("UpdateSelection", "Cart")',
+                type: 'POST',
+                data: {
+                    productId: productId,
+                    isSelected: isSelected
+                },
+                success: function(response) {
+                    if (response.success) {
+                        $('#totalAmountValue').text(formatPrice(response.selectedTotal));
+                    }
+                },
+                error: function() {
+                    console.log('Error updating selection');
+                }
+            });
+        }
+
+        // Update quantity
+        $('.quantity-input').on('change', function() {
+            var productId = $(this).data('product-id');
+            var quantity = parseInt($(this).val()) || 1;
+            if (quantity < 1) {
+                quantity = 1;
+                $(this).val(1);
+            }
+            
+            var row = $('tr[data-product-id="' + productId + '"]');
+            // Get price from data attribute instead of parsing text
+            var price = parseFloat(row.find('td[data-price]').attr('data-price')) || 0;
+            
+            updateItemSubtotal(productId, quantity, price);
+            
+            $.ajax({
+                url: '@Url.Action("UpdateQuantity", "Cart")',
+                type: 'POST',
+                data: {
+                    productId: productId,
+                    quantity: quantity
+                },
+                success: function(response) {
+                    if (response.success) {
+                        updateTotals();
+                        updateCartCount(response.cartCount);
+                    }
+                },
+                error: function() {
+                    alert('An error occurred while updating quantity.');
+                }
+            });
+        });
+
+        // Remove item
+        function removeItem(productId) {
+            if (confirm('Are you sure you want to remove this item from cart?')) {
+                $.ajax({
+                    url: '@Url.Action("RemoveItem", "Cart")',
+                    type: 'POST',
+                    data: {
+                        productId: productId
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            $('tr[data-product-id="' + productId + '"]').remove();
+                            updateTotals();
+                            updateCartCount(response.cartCount);
+                            
+                            if ($('.item-checkbox').length === 0) {
+                                location.reload();
+                            }
+                        }
+                    },
+                    error: function() {
+                        alert('An error occurred while removing item from cart.');
+                    }
+                });
+            }
+        }
+
+        // Clear cart
+        function clearCart() {
+            if (confirm('Are you sure you want to clear all items from cart?')) {
+                $.ajax({
+                    url: '@Url.Action("ClearCart", "Cart")',
+                    type: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            location.reload();
+                        }
+                    },
+                    error: function() {
+                        alert('An error occurred while clearing cart.');
+                    }
+                });
+            }
+        }
+
+        // Checkout
+        function checkout() {
+            var selectedCount = $('.item-checkbox:checked').length;
+            if (selectedCount === 0) {
+                alert('Please select at least one item to checkout.');
+                return;
+            }
+
+            $.ajax({
+                url: '@Url.Action("Checkout", "Cart")',
+                type: 'POST',
+                success: function(response) {
+                    if (response.success) {
+                        window.location.href = response.redirectUrl;
+                    } else {
+                        if (response.redirectUrl) {
+                            window.location.href = response.redirectUrl;
+                        } else {
+                            alert(response.message);
+                        }
+                    }
+                },
+                error: function() {
+                    alert('An error occurred during checkout.');
+                }
+            });
+        }
+
+        // Add to cart from related products
+        function addToCartFromRelated(productId) {
+            // Disable button to prevent multiple clicks
+            var $btn = jQuery('button[onclick*="' + productId + '"]');
+            var originalHtml = $btn.html();
+            $btn.prop('disabled', true).html('<i class="glyphicon glyphicon-refresh glyphicon-spin"></i> Adding...');
+
+            jQuery.ajax({
+                url: '@Url.Action("AddItem", "Cart")',
+                type: 'POST',
+                data: {
+                    productId: productId,
+                    quantity: 1
+                },
+                dataType: 'json',
+                success: function(response) {
+                    $btn.prop('disabled', false).html(originalHtml);
+                    
+                    if (response && response.success) {
+                        var message = response.message || 'Product added to cart successfully!';
+                        showToast(message, false);
+                        
+                        if (response.cartCount !== undefined) {
+                            updateCartCount(response.cartCount);
+                        }
+                        
+                        // Reload page after a short delay to update cart and related products
+                        setTimeout(function() {
+                            location.reload();
+                        }, 1500);
+                    } else {
+                        var errorMessage = response ? response.message : 'Failed to add product to cart.';
+                        showToast(errorMessage, true);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error:', error);
+                    $btn.prop('disabled', false).html(originalHtml);
+                    
+                    var errorMsg = 'An error occurred: ';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errorMsg = xhr.responseJSON.message;
+                    } else if (xhr.responseText) {
+                        errorMsg += xhr.responseText;
+                    } else {
+                        errorMsg += error;
+                    }
+                    showToast(errorMsg, true);
+                }
+            });
+        }
+        
+        // Update cart count with animation
+        function updateCartCount(count) {
+            var cartBadge = jQuery('#cartCount');
+            if (cartBadge.length > 0) {
+                // Add bounce animation
+                cartBadge.addClass('animated');
+                setTimeout(function() {
+                    cartBadge.text('(' + count + ')');
+                }, 100);
+                setTimeout(function() {
+                    cartBadge.removeClass('animated');
+                }, 600);
+            }
+        }
+
+        // Initialize
+        $(document).ready(function() {
+            updateTotals();
+        });
+    </script>
+}
+

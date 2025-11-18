@@ -1,0 +1,132 @@
+@model _21DH110135_MyStore.Models.HomeViewModel
+
+@if (Model != null && Model.Products != null && Model.Products.Any())
+{
+    <div class="row">
+        @foreach (var product in Model.Products)
+        {
+            <div class="col-md-4 col-sm-6" style="margin-bottom: 30px;">
+                <div class="thumbnail" style="text-align: center; padding: 15px; min-height: 400px;">
+                    @{
+                        string imageUrl = "";
+                        if (!string.IsNullOrEmpty(product.ProductImage))
+                        {
+                            imageUrl = product.ProductImage;
+                            if (imageUrl.StartsWith("~/"))
+                            {
+                                imageUrl = Url.Content(imageUrl);
+                            }
+                        }
+                        else
+                        {
+                            imageUrl = Url.Content("~/Content/Images/Products/default.png");
+                        }
+                    }
+                    <img src="@imageUrl" alt="@product.ProductName" style="max-width: 100%; max-height: 250px; margin-bottom: 15px;" />
+                    <div class="caption">
+                        <h4 style="font-size: 16px; min-height: 50px;">@product.ProductName</h4>
+                        <p style="color: #666; font-size: 12px; min-height: 40px;">
+                            @{
+                                string description = product.ProductDescription;
+                                if (!string.IsNullOrEmpty(description) && description.Length > 100)
+                                {
+                                    description = description.Substring(0, 100) + "...";
+                                }
+                            }
+                            @description
+                        </p>
+                        <p style="color: #d9534f; font-size: 20px; font-weight: bold; margin: 15px 0;">
+                            @{
+                                decimal price = product.ProductPrice;
+                                string priceDisplay = "";
+                                if (price % 1 == 0)
+                                {
+                                    priceDisplay = ((long)price).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                }
+                                else
+                                {
+                                    priceDisplay = price.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+                                    priceDisplay = priceDisplay.TrimEnd('0').TrimEnd(',');
+                                }
+                            }
+                            @priceDisplay VND
+                        </p>
+                        <p>
+                            @Html.ActionLink("View Details", "Details", "Products", new { id = product.ProductID }, new { @class = "btn btn-primary btn-sm" })
+                        </p>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        <strong>No products found.</strong> Please try different search criteria.
+    </div>
+}
+
+@* Pagination - Outside the products loop *@
+@if (Model != null && Model.TotalPages > 1)
+{
+    <div class="text-center" style="margin-top: 30px;">
+        <ul class="pagination">
+            @* Previous button *@
+            <li class="@(Model.Page == 1 ? "disabled" : "")">
+                @if (Model.Page > 1)
+                {
+                    <a href="@Url.Action("Index", "Home", new { search = Model.SearchTerm, page = Model.Page - 1 })">« Previous</a>
+                }
+                else
+                {
+                    <span>Previous</span>
+                }
+            </li>
+
+            @* Page numbers *@
+            @{
+                int startPage = Math.Max(1, Model.Page - 2);
+                int endPage = Math.Min(Model.TotalPages, Model.Page + 2);
+            }
+            
+            @if (startPage > 1)
+            {
+                <li><a href="@Url.Action("Index", "Home", new { search = Model.SearchTerm, page = 1 })">1</a></li>
+                if (startPage > 2)
+                {
+                    <li class="disabled"><span>...</span></li>
+                }
+            }
+            
+            @for (int i = startPage; i <= endPage; i++)
+            {
+                <li class="@(i == Model.Page ? "active" : "")">
+                    <a href="@Url.Action("Index", "Home", new { search = Model.SearchTerm, page = i })">@i</a>
+                </li>
+            }
+            
+            @if (endPage < Model.TotalPages)
+            {
+                if (endPage < Model.TotalPages - 1)
+                {
+                    <li class="disabled"><span>...</span></li>
+                }
+                <li><a href="@Url.Action("Index", "Home", new { search = Model.SearchTerm, page = Model.TotalPages })">@Model.TotalPages</a></li>
+            }
+
+            @* Next button *@
+            <li class="@(Model.Page == Model.TotalPages ? "disabled" : "")">
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a href="@Url.Action("Index", "Home", new { search = Model.SearchTerm, page = Model.Page + 1 })">Next</a>
+                }
+                else
+                {
+                    <span>Next</span>
+                }
+            </li>
+        </ul>
+    </div>
+}
+
